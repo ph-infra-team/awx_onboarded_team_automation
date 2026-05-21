@@ -1,0 +1,5 @@
+---
+collections:
+  - name: git+http://oauth2:glpat-qq8A4szZnRNzujOwg8VUVm86MQp1OmwH.01.0w0liz90s@gitlab.midhtech.local/infra_team/awx_team.config_as_code_template.git # git+http://oauth2:{{ gitlab_pat }}gitlab.example.com/infra-team/config_as_code_template_collection.git
+    type: git
+    version: main #main

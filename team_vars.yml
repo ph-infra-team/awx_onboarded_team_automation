@@ -1,0 +1,178 @@
+# ---- Team Inputs for AWX Config-as-Code ----
+# Minimal knobs a team needs to set
+
+# Environment & org selector
+env: dev
+org: test_team
+
+# -------------------------------
+# Credentials ("{{ credential_type }}")
+# -------------------------------
+controller_credentials_all:
+  - name: "{{ org }} Gitlab"
+    organization: "{{ org }}"
+    credential_type: "Source Control"
+    inputs:
+      username: "{{ gitlab_username_sre_team }}"
+      password: "{{ gitlab_password_sre_team_user }}" # put this in Ansible Vault
+
+# -------------------------------
+# Projects (SCM)
+# -------------------------------
+controller_projects_all:
+  - name: "{{ org }} Grafana Project"
+    organization: "{{ org }}"
+    scm_type: git
+    scm_url: "http://gitlab.midhtech.local/sre_team/grafana.git"
+    scm_branch: "main"
+    credential: "{{ org }} Gitlab"
+    update_project: true
+
+  - name: "{{ org }} ELK Project"
+    organization: "{{ org }}"
+    scm_type: git
+    scm_url: "http://gitlab.midhtech.local/sre_team/elasticsearch.git"
+    scm_branch: "main"
+    credential: "{{ org }} Gitlab"
+    update_project: true
+
+  - name: "{{ org }} prometheus Project"
+    organization: "{{ org }}"
+    scm_type: git
+    scm_url: "http://gitlab.midhtech.local/sre_team/prometheus.git"
+    scm_branch: "main"
+    credential: "{{ org }} Gitlab"
+    update_project: true
+
+# -------------------------------
+# Inventories
+# -------------------------------
+controller_inventories_all:
+  - name: "{{ org }} Grafana Inventory"
+    organization: "{{ org }}"
+    description: "Grafana inventory for {{ org }}"
+
+  - name: "{{ org }} ELK Inventory"
+    organization: "{{ org }}"
+    description: "ELK inventory for {{ org }}"
+
+  - name: "{{ org }} prometheus Inventory"
+    organization: "{{ org }}"
+    description: "prometheus inventory for {{ org }}"
+
+# -------------------------------
+# Inventory Sources (SCM sync)
+# -------------------------------
+controller_inventory_sources_all:
+  - name: "{{ org }} Grafana Inventory Source"
+    organization: "{{ org }}"
+    inventory: "{{ org }} Grafana Inventory"
+    source: scm
+    source_project: "{{ org }} Grafana Project"
+    source_path: "inventory.yml"
+    credential: "{{ org }} Gitlab"
+    update_on_project_update: true
+    overwrite: true
+    overwrite_vars: true
+    update_cache_timeout: 0
+    # # Optional schedule
+    # schedule_name: "Auto Sync every 6hrs {{ org }} vm Inventory"
+    # schedule_rrule: "DTSTART;TZID=UTC:20250725T000000 RRULE:FREQ=HOURLY;INTERVAL=6"
+
+  - name: "{{ org }} ELK Inventory Source"
+    organization: "{{ org }}"
+    inventory: "{{ org }} ELK Inventory"
+    source: scm
+    source_project: "{{ org }} ELK Project"
+    source_path: "inventory.yml"
+    credential: "{{ org }} Gitlab"
+    update_on_project_update: true
+    overwrite: true
+    overwrite_vars: true
+    update_cache_timeout: 0
+    # # Optional schedule
+    # schedule_name: "Auto Sync every 6hrs {{ org }} vm Inventory"
+    # schedule_rrule: "DTSTART;TZID=UTC:20250725T000000 RRULE:FREQ=HOURLY;INTERVAL=6"
+
+  - name: "{{ org }} prometheus Inventory Source"
+    organization: "{{ org }}"
+    inventory: "{{ org }} prometheus Inventory"
+    source: scm
+    source_project: "{{ org }} prometheus Project"
+    source_path: "inventory.yml"
+    credential: "{{ org }} Gitlab"
+    update_on_project_update: true
+    overwrite: true
+    overwrite_vars: true
+    update_cache_timeout: 0
+    # # Optional schedule
+    # schedule_name: "Auto Sync every 6hrs {{ org }} vm Inventory"
+    # schedule_rrule: "DTSTART;TZID=UTC:20250725T000000 RRULE:FREQ=HOURLY;INTERVAL=6"
+
+# -------------------------------
+# Job Templates
+# -------------------------------
+controller_job_templates_all:
+  - name: "{{ org }} grafana"
+    description: "grafana config template"
+    project: "{{ org }} Grafana Project"
+    job_type: "run"
+    playbook: "grafana.yml"
+    inventory: "{{ org }} Grafana Inventory"
+    execution_environment: "AWX EE (latest)"
+    concurrent_jobs_enabled: false
+    ask_variables_on_launch: false
+    ask_inventory_on_launch: false
+    ask_scm_branch_on_launch: false
+    # limit: "{{ env }}"
+    verbosity: 1
+    extra_vars:
+      env: "{{ env }}"
+
+  - name: "{{ org }} elk"
+    description: "elk config template"
+    project: "{{ org }} ELK Project"
+    job_type: "run"
+    playbook: "elk_setup.yml"
+    inventory: "{{ org }} ELK Inventory"
+    execution_environment: "AWX EE (latest)"
+    concurrent_jobs_enabled: false
+    ask_variables_on_launch: false
+    ask_inventory_on_launch: false
+    ask_scm_branch_on_launch: false
+    # limit: "{{ env }}"
+    verbosity: 1
+    extra_vars:
+      env: "{{ env }}"
+
+  - name: "{{ org }} prometheus"
+    description: "prometheus config template"
+    project: "{{ org }} prometheus Project"
+    job_type: "run"
+    playbook: "prometheus.yml"
+    inventory: "{{ org }} prometheus Inventory"
+    execution_environment: "AWX EE (latest)"
+    concurrent_jobs_enabled: false
+    ask_variables_on_launch: false
+    ask_inventory_on_launch: false
+    ask_scm_branch_on_launch: false
+    # limit: "{{ env }}"
+    verbosity: 1
+    extra_vars:
+      env: "{{ env }}"
+
+  - name: "{{ org }} node exporter"
+    description: "node exporter config template"
+    project: "{{ org }} prometheus Project"
+    job_type: "run"
+    playbook: "node_exporter.yml"
+    inventory: "{{ org }} prometheus Inventory"
+    execution_environment: "AWX EE (latest)"
+    concurrent_jobs_enabled: false
+    ask_variables_on_launch: false
+    ask_inventory_on_launch: false
+    ask_scm_branch_on_launch: false
+    # limit: "{{ env }}"
+    verbosity: 1
+    extra_vars:
+      env: "{{ env }}"
